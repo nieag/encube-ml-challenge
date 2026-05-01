@@ -61,14 +61,35 @@ def _write_bonus_projection_output(
 
 
 def _prepare_reference(args: argparse.Namespace) -> None:
-    renderer = CadQueryRenderer(
-        image_size=args.image_size,
-        line_thickness=args.line_thickness,
-        view_preset=args.view_preset,
-    )
+    render_modes = list(args.render_modes)
+    if any(mode.startswith("svg_") for mode in render_modes) and "wireframe" not in render_modes:
+        render_modes.append("wireframe")
+    renderers = [
+        CadQueryRenderer(
+            image_size=args.image_size,
+            line_thickness=args.line_thickness,
+            view_preset=args.view_preset,
+            render_mode=render_mode,
+        )
+        for render_mode in render_modes
+    ]
     output_dir = ensure_dir(args.output_dir)
-    variants_per_view = 1 + (4 if args.rotation_jitter_deg > 0 else 0)
-    total = len(list(args.step_dir.glob("*.step"))) * len(args.views) * variants_per_view
+    selected_steps = (
+        [args.step_dir / name for name in args.step_files]
+        if args.step_files
+        else list(args.step_dir.glob("*.step"))
+    )
+    view_variants_per_view = 1 + (4 if args.rotation_jitter_deg > 0 else 0)
+    image_variants_per_view = 1 + (1 if args.include_clean_binary_variant else 0)
+    inplane_rotations = [int(angle) % 360 for angle in args.inplane_rotations]
+    total = (
+        len(selected_steps)
+        * len(args.views)
+        * view_variants_per_view
+        * image_variants_per_view
+        * len(inplane_rotations)
+        * len(renderers)
+    )
     with Progress(
         TextColumn("[progress.description]{task.description}"),
         BarColumn(),
@@ -89,10 +110,15 @@ def _prepare_reference(args: argparse.Namespace) -> None:
         prepare_reference_renders(
             step_dir=args.step_dir,
             output_dir=output_dir,
-            renderer=renderer,
+            renderers=renderers,
             views=args.views,
+            step_paths=selected_steps,
             progress=advance,
             rotation_jitter_deg=args.rotation_jitter_deg,
+            inplane_rotations=inplane_rotations,
+            include_clean_binary_variant=args.include_clean_binary_variant,
+            jobs=args.jobs,
+            per_render_timeout_sec=args.per_render_timeout_sec,
         )
     console.print(f"Wrote reference renders to {output_dir}")
 
@@ -513,12 +539,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     prepare = subparsers.add_parser("prepare-reference", help="Render STEP files into canonical view images")
     prepare.add_argument("--step-dir", type=Path, default=Path("step_files"))
+    prepare.add_argument("--step-files", nargs="*", default=None)
     prepare.add_argument("--output-dir", type=Path, default=Path("artifacts/reference_renders"))
     prepare.add_argument("--image-size", type=int, default=768)
     prepare.add_argument("--views", nargs="+", default=list(CANONICAL_VIEWS))
     prepare.add_argument("--view-preset", type=str, default="aligned_v1")
+    prepare.add_argument("--render-modes", nargs="+", default=["wireframe"], choices=["wireframe", "svg_visible", "svg_hidden"])
     prepare.add_argument("--line-thickness", type=int, default=2)
     prepare.add_argument("--rotation-jitter-deg", type=float, default=0.0)
+    prepare.add_argument("--inplane-rotations", nargs="+", type=int, default=[0])
+    prepare.add_argument("--include-clean-binary-variant", action="store_true")
+    prepare.add_argument("--jobs", type=int, default=1)
+    prepare.add_argument("--per-render-timeout-sec", type=float, default=0.0)
     prepare.set_defaults(func=_prepare_reference)
 
     baseline = subparsers.add_parser("evaluate-baseline", help="Run deterministic retrieval over rendered references")

@@ -5,6 +5,7 @@ description = "STEP-to-PNG matching challenge pipeline"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
+  "cairosvg>=2.7.1",
   "cadquery>=2.4.0",
   "numpy>=1.26",
   "pillow>=10.4.0",

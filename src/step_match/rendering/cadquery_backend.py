@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from step_match.rendering.base import Renderer
 
@@ -40,6 +42,7 @@ class CadQueryRenderer(Renderer):
         margin: int = 20,
         line_thickness: int = 2,
         view_preset: str = "aligned_v1",
+        render_mode: str = "wireframe",
     ) -> None:
         self.image_size = image_size
         self.margin = margin
@@ -47,13 +50,30 @@ class CadQueryRenderer(Renderer):
         if view_preset not in self._VIEW_PRESETS:
             raise ValueError(f"Unknown view preset: {view_preset}")
         self.view_preset = view_preset
+        if render_mode not in {"wireframe", "svg_visible", "svg_hidden"}:
+            raise ValueError(f"Unknown render mode: {render_mode}")
+        self.render_mode = render_mode
         try:
             import cadquery as cq  # type: ignore
         except ImportError as exc:
             raise RuntimeError(
-                "CadQuery is not installed. Install the optional 'cad' dependencies to enable rendering."
+                "CadQuery is not installed. Run `uv sync` to enable rendering."
             ) from exc
         self.cq = cq
+        if render_mode.startswith("svg_"):
+            try:
+                import cairosvg  # type: ignore
+            except ImportError as exc:
+                raise RuntimeError(
+                    "CairoSVG is not installed. Run `uv sync` to enable SVG-based rendering."
+                ) from exc
+            except OSError as exc:
+                raise RuntimeError(
+                    "SVG-based rendering requires the native cairo library. "
+                    "Install it (for example `brew install cairo` on macOS) "
+                    "or use `--render-mode wireframe`."
+                ) from exc
+            self.cairosvg = cairosvg
 
     def render(
         self,
@@ -61,14 +81,20 @@ class CadQueryRenderer(Renderer):
         view_name: str,
         extra_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
     ) -> np.ndarray:
+        compound = self._load_compound(step_path)
+        if compound is None:
+            return np.full((self.image_size, self.image_size), 255, dtype=np.uint8)
+        return self.render_compound(compound, view_name, extra_rotation=extra_rotation)
+
+    def render_compound(
+        self,
+        compound: object,
+        view_name: str,
+        extra_rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    ) -> np.ndarray:
         preset = self._VIEW_PRESETS[self.view_preset]
         if view_name not in preset:
             raise ValueError(f"Unsupported view: {view_name}")
-        shape = self.cq.importers.importStep(str(step_path))
-        vals = shape.vals()
-        if not vals:
-            return np.full((self.image_size, self.image_size), 255, dtype=np.uint8)
-        compound = vals[0] if len(vals) == 1 else self.cq.Compound.makeCompound(vals)
         rx, ry, rz = preset[view_name]
         rx += extra_rotation[0]
         ry += extra_rotation[1]
@@ -76,6 +102,8 @@ class CadQueryRenderer(Renderer):
         rotated = compound.rotate((0, 0, 0), (1, 0, 0), rx)
         rotated = rotated.rotate((0, 0, 0), (0, 1, 0), ry)
         rotated = rotated.rotate((0, 0, 0), (0, 0, 1), rz)
+        if self.render_mode.startswith("svg_"):
+            return self._render_svg(rotated, show_hidden=self.render_mode == "svg_hidden")
         edges = rotated.Edges()
         if not edges:
             return np.full((self.image_size, self.image_size), 255, dtype=np.uint8)
@@ -167,3 +195,45 @@ class CadQueryRenderer(Renderer):
     @staticmethod
     def _project_xy(point: object) -> tuple[float, float]:
         return (float(point.x), float(point.y))
+
+    def _render_svg(self, shape: object, show_hidden: bool) -> np.ndarray:
+        svg_text = self.cq.exporters.getSVG(
+            shape,
+            {
+                "width": self.image_size,
+                "height": self.image_size,
+                "marginLeft": self.margin,
+                "marginTop": self.margin,
+                "projectionDir": (0, 0, 1),
+                "showAxes": False,
+                "strokeWidth": max(0.25, self.line_thickness * 0.4),
+                "strokeColor": (0, 0, 0),
+                "hiddenColor": (96, 96, 96),
+                "showHidden": show_hidden,
+            },
+        )
+        png_bytes = self.cairosvg.svg2png(
+            bytestring=svg_text.encode("utf-8"),
+            output_width=self.image_size,
+            output_height=self.image_size,
+        )
+        image = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+        background = Image.new("RGBA", image.size, (255, 255, 255, 255))
+        composited = Image.alpha_composite(background, image).convert("L")
+        return np.array(composited, dtype=np.uint8)
+
+    def _load_compound(self, step_path: Path) -> object | None:
+        shape = self.cq.importers.importStep(str(step_path))
+        vals = shape.vals()
+        if not vals:
+            return None
+        return vals[0] if len(vals) == 1 else self.cq.Compound.makeCompound(vals)
+
+    def get_config(self) -> dict[str, object]:
+        return {
+            "image_size": self.image_size,
+            "margin": self.margin,
+            "line_thickness": self.line_thickness,
+            "view_preset": self.view_preset,
+            "render_mode": self.render_mode,
+        }

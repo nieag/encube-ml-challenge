@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Iterable, List, Mapping
 
 from step_match.dataset import GroundTruthEntry
+from step_match.reference import parse_reference_name
 from step_match.retrieval import RankedMatch
 
 
@@ -35,6 +37,12 @@ def _rank_of_truth(prediction: PredictionResult, truth_step: str) -> int | None:
     return None
 
 
+def _base_view_name(view_name: str) -> str:
+    pseudo_path = Path(f"shape__{view_name}.png")
+    _, _, base_view = parse_reference_name(pseudo_path)
+    return base_view
+
+
 def compute_basic_metrics(
     predictions: Iterable[PredictionResult],
     ground_truth: Mapping[str, GroundTruthEntry],
@@ -58,7 +66,7 @@ def compute_basic_metrics(
         if rank is not None and rank <= 5:
             top5 += 1
             reciprocal_rank += 1.0 / rank
-        if prediction.predicted_view == truth.view_name:
+        if _base_view_name(prediction.predicted_view) == truth.view_name:
             view += 1
     if total == 0:
         return _empty_metrics()

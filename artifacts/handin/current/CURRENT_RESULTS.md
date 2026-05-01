@@ -2,16 +2,16 @@
 
 ## Summary
 
-Two approaches were evaluated on the rebuilt render bank:
+Multiple iterations were evaluated, but the strongest final result came from:
 
-1. classical image-matching baseline
-2. DINOv2 retrieval over the same reference bank
-
-The two methods have the same final `top1_accuracy`, but DINOv2 improves ranking quality meaningfully.
+1. a rebuilt SVG-based reference bank
+2. visible and hidden render variants
+3. 2D in-plane rotation variants
+4. DINOv2 retrieval over that bank
 
 ## Overall Metrics
 
-### Classical Baseline
+### Earlier Improved Classical Baseline
 
 - `top1_accuracy = 0.2520`
 - `top2_accuracy = 0.2992`
@@ -19,7 +19,7 @@ The two methods have the same final `top1_accuracy`, but DINOv2 improves ranking
 - `mrr = 0.2934`
 - `view_accuracy = 0.3287`
 
-### DINOv2 Retrieval
+### Earlier DINOv2 Retrieval on the Old Bank
 
 - `top1_accuracy = 0.2520`
 - `top2_accuracy = 0.3425`
@@ -27,67 +27,48 @@ The two methods have the same final `top1_accuracy`, but DINOv2 improves ranking
 - `mrr = 0.3322`
 - `view_accuracy = 0.2913`
 
+### Final DINOv2 Retrieval on the SVG + Rotation Bank
+
+- `top1_accuracy = 0.5571`
+- `top2_accuracy = 0.6634`
+- `top5_accuracy = 0.7657`
+- `mrr = 0.6383`
+- `view_accuracy = 0.3425`
+
 ## Interpretation
 
 The main conclusion is:
 
-- DINOv2 does not improve final rank-1 accuracy over the classical baseline
-- but it does improve retrieval quality substantially
+- the biggest gains came from improving the reference bank, not from changing the retrieval model alone
+- once the rendered reference bank became a better match to the query distribution, DINOv2 performance improved dramatically
 
-This shows up most clearly in:
-- `top2_accuracy`
-- `top5_accuracy`
-- `mrr`
+Compared with the earlier DINOv2 run:
 
-That suggests the DINO embedding is better at retrieving the correct candidate neighborhood, but final rank-1 accuracy is still limited by the fidelity of the render bank.
+- `top1_accuracy`: `0.2520 -> 0.5571`
+- `top2_accuracy`: `0.3425 -> 0.6634`
+- `top5_accuracy`: `0.4705 -> 0.7657`
+- `mrr`: `0.3322 -> 0.6383`
 
-## View-Dependent Behavior
+This is the clearest evidence in the project that the reference-bank fidelity was the main bottleneck.
 
-The two methods fail differently.
+## Main Lessons
 
-### Classical Baseline
+1. A simple baseline was still the right starting point.
+   - it exposed rendering and view-bank issues that would have been hard to diagnose inside a more complex model
 
-The classical approach is strongest on:
-- `left`
-- `right`
-- `top`
-- `bottom`
+2. The main bottleneck was the render bank.
+   - once the bank was improved with SVG-based rendering and 2D rotation variants, retrieval quality increased sharply
 
-It is much weaker on:
-- `front`
-- `back`
-- `iso`
-- `section_aa`
+3. DINOv2 was a good final retrieval model.
+   - the main gains did not come from replacing the model
+   - they came from giving the model better candidates
 
-### DINOv2
+## Final Selected Artifact
 
-DINOv2 improves most on:
-- `iso`
-- `front`
-- `back`
-- `section_aa`
+The current best submission artifact is:
+- `artifacts/predictions/dino_svg_both_rot_solution.json`
 
-But it is weaker than the classical method on:
-- `left`
-- `right`
+It is paired with:
+- `artifacts/predictions/dino_svg_both_rot_bonus_projection.json`
 
-## Key Takeaway
-
-The current bottleneck is no longer just the retrieval model.
-
-The evidence points to a remaining mismatch between the rendered reference bank and the query images:
-- some cases appear to have in-plane 2D orientation mismatch
-- some cases appear to need cleaner visible-edge rendering
-- some cases are simply hard fine-grained retrieval problems between similar parts
-
-That is why DINOv2 improves ranking quality without improving top-1.
-
-## Selected Final Artifact
-
-For the current hand-in state, the DINOv2 output is the better candidate to package:
-- same `top1_accuracy` as the classical baseline
-- better `top2_accuracy`
-- better `top5_accuracy`
-- better `mrr`
-
-This makes it the stronger retrieval result overall, even though its `view_accuracy` is slightly lower.
+This is the version that should be used for the current hand-in.
