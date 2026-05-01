@@ -137,6 +137,12 @@ uv run step-match prepare-reference \
   --per-render-timeout-sec 20
 ```
 
+Note:
+- a small number of STEP/view combinations can hang in the SVG export path
+- the `--per-render-timeout-sec` flag is there to keep the run moving
+- when SVG rendering fails or times out, the pipeline falls back to a wireframe render for that item instead of aborting the full batch
+- progress can also look temporarily stalled because rendering is parallelized per STEP file rather than per image
+
 Run DINOv2 retrieval:
 
 ```bash
