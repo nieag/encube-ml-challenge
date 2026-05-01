@@ -7,7 +7,7 @@ The final selected approach is:
 - augment that bank with SVG visible/hidden variants and 2D in-plane rotations
 - retrieve against that bank with DINOv2 embeddings
 
-## Result
+## Best Result
 
 Best current evaluation:
 - `top1_accuracy = 0.5571`
@@ -34,7 +34,7 @@ uv sync
 
 ## Main Commands
 
-Build a reference bank:
+Build the reference bank:
 
 ```bash
 uv run step-match prepare-reference \
@@ -81,4 +81,4 @@ The packaged submission candidate is:
 - [solution.json](artifacts/handin/current/solution.json)
 - [bonus_projection.json](artifacts/handin/current/bonus_projection.json)
 
-The required deliverable from the challenge is `solution.json`. The bonus projection file is optional.
+The required challenge deliverable is `solution.json`. The bonus projection file is optional.

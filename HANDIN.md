@@ -1,10 +1,10 @@
 # Current Hand-In State
 
-This repository currently has a complete end-to-end pipeline and a packaged hand-in candidate based on the strongest DINOv2 retrieval run.
+This repository contains a complete end-to-end pipeline and a packaged hand-in candidate based on the strongest DINOv2 retrieval run.
 
 ## Included Approach
 
-The current hand-in is based on:
+The current hand-in uses:
 - rendered reference bank from the provided STEP files
 - SVG-based visible and hidden render variants
 - 2D in-plane rotation variants
@@ -16,9 +16,11 @@ The current hand-in is based on:
 Packaged under `artifacts/handin/current/`:
 
 - `solution.json`
+  - required submission file
   - predicted STEP file per PNG
 
 - `bonus_projection.json`
+  - optional bonus file
   - predicted STEP file and projection per PNG
 
 - `CURRENT_RESULTS.md`
@@ -32,7 +34,7 @@ Packaged under `artifacts/handin/current/`:
 
 ## Why This Version
 
-The DINOv2 result was selected as the current hand-in candidate because:
+This version was selected because:
 - it is the best result obtained so far
 - it substantially outperforms the earlier classical and DINO baselines
 
@@ -43,4 +45,4 @@ Final metrics:
 - `mrr = 0.6383`
 - `view_accuracy = 0.3425`
 
-That makes it the strongest current hand-in artifact.
+This is the version that should be handed in.

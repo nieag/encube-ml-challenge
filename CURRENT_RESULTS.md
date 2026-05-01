@@ -2,7 +2,7 @@
 
 ## Summary
 
-Multiple iterations were evaluated, but the strongest final result came from:
+Several iterations were evaluated. The strongest final result came from:
 
 1. a rebuilt SVG-based reference bank
 2. visible and hidden render variants
@@ -37,7 +37,7 @@ Multiple iterations were evaluated, but the strongest final result came from:
 
 ## Interpretation
 
-The main conclusion is:
+Main conclusion:
 
 - the biggest gains came from improving the reference bank, not from changing the retrieval model alone
 - once the rendered reference bank became a better match to the query distribution, DINOv2 performance improved dramatically
@@ -49,17 +49,17 @@ Compared with the earlier DINOv2 run:
 - `top5_accuracy`: `0.4705 -> 0.7657`
 - `mrr`: `0.3322 -> 0.6383`
 
-This is the clearest evidence in the project that the reference-bank fidelity was the main bottleneck.
+This is the clearest evidence in the project that reference-bank fidelity was the main bottleneck.
 
 ## Main Lessons
 
-1. A simple baseline was still the right starting point.
+1. A simple baseline was the right starting point.
    - it exposed rendering and view-bank issues that would have been hard to diagnose inside a more complex model
 
 2. The main bottleneck was the render bank.
    - once the bank was improved with SVG-based rendering and 2D rotation variants, retrieval quality increased sharply
 
-3. DINOv2 was a good final retrieval model.
+3. DINOv2 was the right final retrieval model for this setup.
    - the main gains did not come from replacing the model
    - they came from giving the model better candidates
 
