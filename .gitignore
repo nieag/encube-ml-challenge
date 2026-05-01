@@ -3,6 +3,7 @@
 .pytest_cache/
 __pycache__/
 *.pyc
+*.egg-info/
 rendered_views/
 step_files/
 ground_truth.json
