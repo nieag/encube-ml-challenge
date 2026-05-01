@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
 
-CANONICAL_VIEWS = ("front", "back", "top", "bottom", "left", "right", "iso")
+CANONICAL_VIEWS = ("front", "back", "top", "bottom", "left", "right", "iso", "section_aa")
 
 
 @dataclass(frozen=True)
@@ -55,4 +55,3 @@ def maybe_ground_truth(path: Optional[Path]) -> Optional[Dict[str, GroundTruthEn
     if path is None or not path.exists():
         return None
     return ground_truth_by_png(path)
-

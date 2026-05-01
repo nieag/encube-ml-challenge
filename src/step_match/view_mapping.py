@@ -3,7 +3,10 @@ from __future__ import annotations
 import itertools
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Mapping, Sequence
+
+from step_match.reference import parse_reference_name
 
 
 CANONICAL_VIEWS = ("front", "back", "left", "right", "top", "bottom", "iso")
@@ -35,7 +38,7 @@ def _compute_metrics(rows: Sequence[Mapping[str, object]], mapping: Mapping[str,
         total += 1
         remapped_scores = []
         for candidate in row["view_scores"]:
-            predicted = str(candidate["view_name"])
+            predicted = _base_view_name(str(candidate["view_name"]))
             remapped = mapping.get(predicted, predicted)
             remapped_scores.append((remapped, float(candidate["score"])))
         remapped_scores.sort(key=lambda item: item[1], reverse=True)
@@ -72,6 +75,14 @@ def _compute_metrics(rows: Sequence[Mapping[str, object]], mapping: Mapping[str,
         mrr=rr / denom,
         confusion={k: dict(v) for k, v in sorted(confusion.items())},
     )
+
+
+def _base_view_name(view_name: str) -> str:
+    try:
+        _, _, base_view = parse_reference_name(Path(f"shape__{view_name}.png"))
+        return base_view
+    except Exception:
+        return view_name
 
 
 def candidate_mappings() -> list[Dict[str, str]]:

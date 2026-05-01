@@ -7,6 +7,64 @@ The final selected approach is:
 - augment that bank with SVG visible/hidden variants and 2D in-plane rotations
 - retrieve against that bank with DINOv2 embeddings
 
+## Problem Understanding
+
+Each PNG is a 2D projection of exactly one STEP file. The task is therefore not only image retrieval, but also building a reference representation from 3D CAD that is faithful enough to compare against the query distribution.
+
+My main assumptions were:
+- every query corresponds to exactly one STEP file
+- rendering mismatch would be a major source of error
+- a simple baseline would be the fastest way to validate the overall approach before using a stronger retrieval model
+
+## Approach
+
+The work was done in three stages:
+
+1. **Classical baseline**
+   - Render a reference bank from the STEP files
+   - Preprocess both queries and references into normalized binary/edge images
+   - Compare them using handcrafted image features plus an edge-based Chamfer penalty
+
+2. **Reference-bank improvements**
+   - Fix incomplete multi-part STEP rendering
+   - Improve view alignment
+   - Replace the crude wireframe-style bank with SVG-based visible/hidden render variants
+   - Add 2D in-plane rotations to account for orientation mismatch
+
+3. **Final retrieval model**
+   - Encode rendered references and queries with DINOv2
+   - Retrieve by cosine similarity
+   - Collapse image-level matches back to STEP-level predictions
+
+Alternatives considered:
+- direct multiclass prediction from PNG to STEP ID
+- direct classical retrieval only
+- direct image-to-STEP / image-to-3D matching without a rendered reference bank
+- more handcrafted orientation-invariant features
+- more complex reranking
+
+I did not choose direct PNG-to-STEP prediction as the starting point because the problem structure already provides a candidate bank of known STEP files, and the available labeled data is relatively small for training a robust classifier over all STEP identities. A retrieval setup was a better fit for the task and much easier to debug.
+
+I did not prioritize prediction-side complexity, because the biggest gains came from improving the reference bank itself.
+
+## Evaluation Setup
+
+There was no train/validation/test split in the usual supervised-learning sense. Instead, I used:
+
+- a labeled validation/debug subset from `ground_truth.json` to diagnose renderer and view-bank issues
+- full-dataset evaluation for the final comparisons
+
+Main metrics:
+- `top1_accuracy`: whether the correct STEP file is ranked first
+- `top2_accuracy` and `top5_accuracy`: whether the correct STEP is at least in the top candidate set
+- `mrr`: how high the correct STEP tends to appear in the ranking on average
+- `view_accuracy`: whether the predicted projection matches the labeled projection
+- true-step view benchmark: a diagnostic/debug metric used only during renderer validation; it measures whether a query aligns with the correct rendered view when the correct STEP is fixed
+
+This evaluation setup was important because it separated two failure modes:
+- poor retrieval
+- poor reference-bank fidelity
+
 ## Best Result
 
 Best current evaluation:
@@ -15,6 +73,37 @@ Best current evaluation:
 - `top5_accuracy = 0.7657`
 - `mrr = 0.6383`
 - `view_accuracy = 0.3425`
+
+For reference, the classical baseline on the same final reference bank reached:
+- `top1_accuracy = 0.4606`
+- `top2_accuracy = 0.5138`
+- `top5_accuracy = 0.5827`
+- `mrr = 0.5062`
+- `view_accuracy = 0.3524`
+
+## Interpretation
+
+The most important result is that improving the reference bank helped both methods substantially, and DINOv2 still remained clearly stronger than the classical baseline on the same final bank.
+
+That leads to two conclusions:
+- the main bottleneck was reference-bank fidelity, not just the choice of retrieval model
+- once the rendered bank became a much better match to the query distribution, a pretrained image encoder was the strongest final method
+
+## Limitations
+
+Current limitations:
+- `section_aa` is not specially modeled
+- hidden-line rendering is not uniformly good across all geometries
+- some residual projection ambiguity remains, especially in a few view pairs
+- the rendered reference bank is still only an approximation of the unknown original rendering process
+
+## What I Would Do Next
+
+If I continued, the next focused steps would be:
+
+1. improve or explicitly model `section_aa`
+2. tune visible and hidden render styling separately instead of sharing one global setup
+3. test a lightweight reranker on top of DINO top-k candidates
 
 ## Repository Layout
 

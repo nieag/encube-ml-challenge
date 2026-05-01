@@ -89,6 +89,11 @@ def prepare_reference(args: argparse.Namespace) -> None:
     console.print(f"Wrote reference renders to {output_dir}")
 
 
+def prepare_section_aa(args: argparse.Namespace) -> None:
+    args.views = ["section_aa"]
+    prepare_reference(args)
+
+
 def evaluate_baseline(args: argparse.Namespace) -> None:
     references = build_reference_items(args.reference_dir)
     gt = maybe_ground_truth(args.ground_truth)

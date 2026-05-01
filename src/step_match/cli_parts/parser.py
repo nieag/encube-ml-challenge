@@ -24,6 +24,21 @@ def _add_prepare_reference(subparsers: argparse._SubParsersAction[argparse.Argum
     prepare.add_argument("--per-render-timeout-sec", type=float, default=0.0)
     prepare.set_defaults(func=handlers.prepare_reference)
 
+    section = subparsers.add_parser("prepare-section-aa", help="Render only the section_aa view for STEP files")
+    section.add_argument("--step-dir", type=Path, default=Path("step_files"))
+    section.add_argument("--step-files", nargs="*", default=None)
+    section.add_argument("--output-dir", type=Path, default=Path("artifacts/reference_renders_section_aa"))
+    section.add_argument("--image-size", type=int, default=768)
+    section.add_argument("--view-preset", type=str, default="aligned_v1")
+    section.add_argument("--render-modes", nargs="+", default=["wireframe"], choices=["wireframe", "svg_visible", "svg_hidden"])
+    section.add_argument("--line-thickness", type=int, default=2)
+    section.add_argument("--rotation-jitter-deg", type=float, default=0.0)
+    section.add_argument("--inplane-rotations", nargs="+", type=int, default=[0])
+    section.add_argument("--include-clean-binary-variant", action="store_true")
+    section.add_argument("--jobs", type=int, default=1)
+    section.add_argument("--per-render-timeout-sec", type=float, default=0.0)
+    section.set_defaults(func=handlers.prepare_section_aa)
+
 
 def _add_baseline_commands(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     baseline = subparsers.add_parser("evaluate-baseline", help="Run deterministic retrieval over rendered references")

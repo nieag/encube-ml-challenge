@@ -27,6 +27,14 @@ Several iterations were evaluated. The strongest final result came from:
 - `mrr = 0.3322`
 - `view_accuracy = 0.2913`
 
+### Classical Baseline on the Final SVG + Rotation Bank
+
+- `top1_accuracy = 0.4606`
+- `top2_accuracy = 0.5138`
+- `top5_accuracy = 0.5827`
+- `mrr = 0.5062`
+- `view_accuracy = 0.3524`
+
 ### Final DINOv2 Retrieval on the SVG + Rotation Bank
 
 - `top1_accuracy = 0.5571`
@@ -40,7 +48,8 @@ Several iterations were evaluated. The strongest final result came from:
 Main conclusion:
 
 - the biggest gains came from improving the reference bank, not from changing the retrieval model alone
-- once the rendered reference bank became a better match to the query distribution, DINOv2 performance improved dramatically
+- once the rendered reference bank became a better match to the query distribution, both methods improved substantially
+- on that same final bank, DINOv2 remained the stronger retrieval model
 
 Compared with the earlier DINOv2 run:
 
@@ -51,6 +60,14 @@ Compared with the earlier DINOv2 run:
 
 This is the clearest evidence in the project that reference-bank fidelity was the main bottleneck.
 
+Compared on the same final bank:
+
+- DINO `top1_accuracy`: `0.5571` vs classical `0.4606`
+- DINO `top2_accuracy`: `0.6634` vs classical `0.5138`
+- DINO `top5_accuracy`: `0.7657` vs classical `0.5827`
+- DINO `mrr`: `0.6383` vs classical `0.5062`
+- classical `view_accuracy` is slightly higher: `0.3524` vs `0.3425`
+
 ## Main Lessons
 
 1. A simple baseline was the right starting point.
@@ -60,8 +77,8 @@ This is the clearest evidence in the project that reference-bank fidelity was th
    - once the bank was improved with SVG-based rendering and 2D rotation variants, retrieval quality increased sharply
 
 3. DINOv2 was the right final retrieval model for this setup.
-   - the main gains did not come from replacing the model
-   - they came from giving the model better candidates
+   - the main gains first came from giving the model better candidates
+   - once both methods were run on the same final bank, DINOv2 still outperformed the classical baseline on the main retrieval metrics
 
 ## Final Selected Artifact
 

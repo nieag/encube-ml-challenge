@@ -36,7 +36,8 @@ Packaged under `artifacts/handin/current/`:
 
 This version was selected because:
 - it is the best result obtained so far
-- it substantially outperforms the earlier classical and DINO baselines
+- it substantially outperforms the earlier baselines
+- after rerunning the classical baseline on the same final SVG-based reference bank, DINOv2 still remained clearly stronger on the main retrieval metrics
 
 Final metrics:
 - `top1_accuracy = 0.5571`
@@ -44,5 +45,12 @@ Final metrics:
 - `top5_accuracy = 0.7657`
 - `mrr = 0.6383`
 - `view_accuracy = 0.3425`
+
+Same-bank classical comparison:
+- `top1_accuracy = 0.4606`
+- `top2_accuracy = 0.5138`
+- `top5_accuracy = 0.5827`
+- `mrr = 0.5062`
+- `view_accuracy = 0.3524`
 
 This is the version that should be handed in.

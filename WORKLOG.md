@@ -79,7 +79,7 @@ The main metrics used throughout the project are:
   - this is useful because some failures come from view mismatch rather than part mismatch
 
 - `true_step_view_top1`, `true_step_view_top2`, `true_step_view_mrr`
-  - used only in the renderer/view benchmark
+  - used only in the renderer/view benchmark as a diagnostic/debug metric
   - these isolate the question: if the correct STEP is known, does the query match the correct rendered view of that STEP?
   - this was important for separating render-bank problems from retrieval problems
 
