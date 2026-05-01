@@ -48,10 +48,18 @@ def _write_bonus_projection_output(
 ) -> None:
     if output_path is None:
         return
+
+    def base_projection(view_name: str) -> str:
+        try:
+            _, _, base_view = parse_reference_name(Path(f"shape__{view_name}.png"))
+            return base_view
+        except ValueError:
+            return view_name
+
     payload = {
         prediction.png_filename: {
             "step_file": prediction.predicted_step,
-            "projection": prediction.predicted_view,
+            "projection": base_projection(prediction.predicted_view),
         }
         for prediction in predictions
     }
